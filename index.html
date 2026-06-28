@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #f5f5f0; color: #1a1a1a;
+  font-size: 15px; line-height: 1.6; padding: 2rem 1rem 4rem;
+}
+.wrapper { max-width: 820px; margin: 0 auto; }
+.section { background: #fff; border-radius: 12px; border: 1px solid #e8e8e0; padding: 1.5rem 1.75rem; }
+.q-row {
+  display: flex; align-items: baseline; gap: 8px;
+  margin-bottom: 14px; flex-wrap: wrap;
+}
+.q-num { font-size: 13px; color: #aaa; min-width: 24px; flex-shrink: 0; }
+.q-body { flex: 1; min-width: 200px; font-size: 15px; color: #2a2a2a; }
+.infin { color: #888; font-style: italic; }
+.answer { font-weight: 600; }
+.answer.ok { color: #166534; }
+.answer.no { color: #991b1b; }
+.btn-group { display: inline-flex; gap: 5px; flex-wrap: wrap; margin-left: 4px; }
+.btn {
+  padding: 3px 11px; border-radius: 20px;
+  border: 1.5px solid #d8d8d0; background: #fafaf8;
+  cursor: pointer; font-size: 13px; font-family: inherit;
+  transition: all 0.15s;
+}
+.btn:hover { border-color: #aaa; background: #f0f0ea; }
+.btn.correct { border-color: #2ecc71; background: #f0fdf4; color: #166534; font-weight: 600; }
+.btn.wrong   { border-color: #e74c3c; background: #fef2f2; color: #991b1b; }
+.btn.reveal  { border-color: #2ecc71; background: #f0fdf4; color: #166534; }
+.q-hint { font-size: 12px; color: #bbb; margin-left: 6px; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+<div class="section" id="exercise"></div>
+</div>
+<script>
+// s: sentence, ___ = blank where chosen form goes
+// infin: shown in brackets
+// options: all forms to choose from
+// a: correct form
+
+const data = [
+  // ── ♂ sg ──
+  { s: "Pavel celý den ___ (pracovat) doma.", infin: "pracovat", options: ["pracoval","pracovala","pracovalo","pracovali","pracovaly"], a: "pracoval", hint: "Pavel = ♂" },
+  { s: "Táta ___ (vařit) večeři pro celou rodinu.", infin: "vařit", options: ["vařil","vařila","vařilo","vařili","vařily"], a: "vařil", hint: "táta = ♂" },
+  { s: "Můj bratr ___ (jít) rychle domů.", infin: "jít", options: ["šel","šla","šlo","šli","šly"], a: "šel", hint: "bratr = ♂" },
+  { s: "Pes ___ (běhat) po celém parku.", infin: "běhat", options: ["běhal","běhala","běhalo","běhali","běhaly"], a: "běhal", hint: "pes = ♂" },
+  { s: "Kolega ___ (přijít) pozdě na schůzku.", infin: "přijít", options: ["přišel","přišla","přišlo","přišli","přišly"], a: "přišel", hint: "kolega = ♂ (pozor!)" },
+  { s: "Tomáš ___ (číst) novou knihu celý večer.", infin: "číst", options: ["četl","četla","četlo","četli","četly"], a: "četl", hint: "Tomáš = ♂" },
+  { s: "On ___ (pracovat) v té firmě deset let.", infin: "pracovat", options: ["pracoval","pracovala","pracovalo","pracovali","pracovaly"], a: "pracoval", hint: "on = ♂" },
+
+  // ── ♀ sg ──
+  { s: "Marie ___ (zpívat) celý večer.", infin: "zpívat", options: ["zpíval","zpívala","zpívalo","zpívali","zpívaly"], a: "zpívala", hint: "Marie = ♀" },
+  { s: "Máma ___ (péct) dort na narozeniny.", infin: "péct", options: ["pekl","pekla","peklo","pekli","pekly"], a: "pekla", hint: "máma = ♀" },
+  { s: "Kočka ___ (spát) celý den na okně.", infin: "spát", options: ["spal","spala","spalo","spali","spaly"], a: "spala", hint: "kočka = ♀" },
+  { s: "Učitelka ___ (vysvětlovat) gramatiku velmi trpělivě.", infin: "vysvětlovat", options: ["vysvětloval","vysvětlovala","vysvětlovalo","vysvětlovali","vysvětlovaly"], a: "vysvětlovala", hint: "učitelka = ♀" },
+  { s: "Jana ___ (jít) sama do obchodu.", infin: "jít", options: ["šel","šla","šlo","šli","šly"], a: "šla", hint: "Jana = ♀" },
+  { s: "Ona ___ (zavřít) okno a šla spát.", infin: "zavřít", options: ["zavřel","zavřela","zavřelo","zavřeli","zavřely"], a: "zavřela", hint: "ona = ♀" },
+  { s: "Sestra ___ (strávit) hodinu v koupelně.", infin: "strávit", options: ["strávil","strávila","strávilo","strávili","strávily"], a: "strávila", hint: "sestra = ♀" },
+
+  // ── střední rod sg ──
+  { s: "Dítě ___ (spát) na gauči celé odpoledne.", infin: "spát", options: ["spal","spala","spalo","spali","spaly"], a: "spalo", hint: "dítě = střední rod" },
+  { s: "Štěně ___ (přiběhnout) ke mně a lízlo mě.", infin: "přiběhnout", options: ["přiběhl","přiběhla","přiběhlo","přiběhli","přiběhly"], a: "přiběhlo", hint: "štěně = střední rod" },
+  { s: "Auto ___ (stát) celou noc před domem.", infin: "stát", options: ["stál","stála","stálo","stáli","stály"], a: "stálo", hint: "auto = střední rod" },
+  { s: "Město ___ (růst) velmi rychle za posledních sto let.", infin: "růst", options: ["rostl","rostla","rostlo","rostli","rostly"], a: "rostlo", hint: "město = střední rod" },
+  { s: "Slunce ___ (svítit) celý den bez přestávky.", infin: "svítit", options: ["svítil","svítila","svítilo","svítili","svítily"], a: "svítilo", hint: "slunce = střední rod" },
+  { s: "Kuře ___ (běhat) po dvoře sem a tam.", infin: "běhat", options: ["běhal","běhala","běhalo","běhali","běhaly"], a: "běhalo", hint: "kuře = střední rod" },
+
+  // ── ♂/smíšená mn. č. → -li ──
+  { s: "Muži ___ (zpívat) celou noc u ohně.", infin: "zpívat", options: ["zpíval","zpívala","zpívalo","zpívali","zpívaly"], a: "zpívali", hint: "muži = ♂ mn. č." },
+  { s: "Studenti ___ (skládat) těžkou zkoušku.", infin: "skládat", options: ["skládal","skládala","skládalo","skládali","skládaly"], a: "skládali", hint: "studenti = ♂ mn. č." },
+  { s: "Pavel a Jan ___ (jet) spolu do práce.", infin: "jet", options: ["jel","jela","jelo","jeli","jely"], a: "jeli", hint: "♂ + ♂ = -li" },
+  { s: "Oni ___ (hrát) fotbal celé odpoledne.", infin: "hrát", options: ["hrál","hrála","hrálo","hráli","hrály"], a: "hráli", hint: "oni = ♂/smíšená" },
+  { s: "Psi ___ (běhat) za autem po celé ulici.", infin: "běhat", options: ["běhal","běhala","běhalo","běhali","běhaly"], a: "běhali", hint: "psi = ♂ mn. č." },
+  { s: "Pavel a Marie ___ (jít) spolu do kina.", infin: "jít", options: ["šel","šla","šlo","šli","šly"], a: "šli", hint: "♂ + ♀ = vždy -li!" },
+  { s: "Chlapci ___ (křičet) nahlas v kině.", infin: "křičet", options: ["křičel","křičela","křičelo","křičeli","křičely"], a: "křičeli", hint: "chlapci = ♂ mn. č." },
+  { s: "Rodiče ___ (strávit) celé léto v zahraničí.", infin: "strávit", options: ["strávil","strávila","strávilo","strávili","strávily"], a: "strávili", hint: "rodiče = smíšená" },
+
+  // ── jen ♀ mn. č. → -ly ──
+  { s: "Ženy ___ (zpívat) českou lidovou píseň.", infin: "zpívat", options: ["zpíval","zpívala","zpívalo","zpívali","zpívaly"], a: "zpívaly", hint: "ženy = jen ♀" },
+  { s: "Marie a Jana ___ (jít) do obchodu.", infin: "jít", options: ["šel","šla","šlo","šli","šly"], a: "šly", hint: "♀ + ♀ = -ly" },
+  { s: "Sestry ___ (upéct) dort společně.", infin: "upéct", options: ["upekl","upekla","upeklo","upekli","upekly"], a: "upekly", hint: "sestry = jen ♀" },
+  { s: "Kočky ___ (ležet) na sluníčku celé dopoledne.", infin: "ležet", options: ["ležel","ležela","leželo","leželi","ležely"], a: "ležely", hint: "kočky = ♀ mn. č." },
+  { s: "Studentky ___ (odpovídat) výborně u zkoušky.", infin: "odpovídat", options: ["odpovídal","odpovídala","odpovídalo","odpovídali","odpovídaly"], a: "odpovídaly", hint: "studentky = jen ♀" },
+  { s: "Kolegyně ___ (připravovat) projekt celý měsíc.", infin: "připravovat", options: ["připravoval","připravovala","připravovalo","připravovali","připravovaly"], a: "připravovaly", hint: "kolegyně = jen ♀" },
+  { s: "Sousedky ___ (povídat) si spolu každý večer.", infin: "povídat", options: ["povídal","povídala","povídalo","povídali","povídaly"], a: "povídaly", hint: "sousedky = jen ♀" },
+
+  // ── střední rod mn. č. → -la ──
+  { s: "Štěňata ___ (běhat) po celém bytě.", infin: "běhat", options: ["běhal","běhala","běhalo","běhali","běhaly","běhala"], a: "běhala", hint: "štěňata = střední rod mn. č." },
+  { s: "Okna ___ (být) celou zimu otevřená.", infin: "být", options: ["byl","byla","bylo","byli","byly","byla"], a: "byla", hint: "okna = střední rod mn. č." },
+  { s: "Auta ___ (stát) na parkovišti celou noc.", infin: "stát", options: ["stál","stála","stálo","stáli","stály","stála"], a: "stála", hint: "auta = střední rod mn. č." },
+  { s: "Kuřata ___ (běhat) volně po zahradě.", infin: "běhat", options: ["běhal","běhala","běhalo","běhali","běhaly","běhala"], a: "běhala", hint: "kuřata = střední rod mn. č." },
+  { s: "Koťata ___ (spát) vedle mámy celou noc.", infin: "spát", options: ["spal","spala","spalo","spali","spaly","spala"], a: "spala", hint: "koťata = střední rod mn. č." },
+  { s: "Prasata ___ (ležet) celý den v bahně.", infin: "ležet", options: ["ležel","ležela","leželo","leželi","ležely","ležela"], a: "ležela", hint: "prasata = střední rod mn. č." },
+  { s: "Mláďata ___ (dělat) první kroky opatrně.", infin: "dělat", options: ["dělal","dělala","dělalo","dělali","dělaly","dělala"], a: "dělala", hint: "mláďata = střední rod mn. č." },
+  { s: "Vlčata ___ (žít) v lese bez matky.", infin: "žít", options: ["žil","žila","žilo","žili","žily","žila"], a: "žila", hint: "vlčata = střední rod mn. č." },
+
+  // ── pasti / tricky ──
+  { s: "Děti ___ (spát) celý den venku.", infin: "spát", options: ["spal","spala","spalo","spali","spaly"], a: "spaly", hint: "děti = gramaticky ♀ mn. č.!" },
+  { s: "Táta a syn ___ (chytat) spolu ryby.", infin: "chytat", options: ["chytal","chytala","chytalo","chytali","chytaly"], a: "chytali", hint: "táta + syn = ♂+♂" },
+  { s: "Babička a dědeček ___ (jít) do divadla.", infin: "jít", options: ["šel","šla","šlo","šli","šly"], a: "šli", hint: "♀ + ♂ = smíšená → -li" },
+  { s: "Holky ze třídy ___ (jet) na výlet.", infin: "jet", options: ["jel","jela","jelo","jeli","jely"], a: "jely", hint: "holky = jen ♀" },
+  { s: "Všichni studenti ___ (přijít) na přednášku.", infin: "přijít", options: ["přišel","přišla","přišlo","přišli","přišly"], a: "přišli", hint: "všichni studenti = ♂ mn. č." },
+  { s: "Dívky a chlapci ___ (zpívat) spolu na koncertě.", infin: "zpívat", options: ["zpíval","zpívala","zpívalo","zpívali","zpívaly"], a: "zpívali", hint: "♀ + ♂ = smíšená → -li" },
+];
+
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+function build() {
+  const container = document.getElementById('exercise');
+  data.forEach((item, idx) => {
+    const parts = item.s.split('___');
+    const row = document.createElement('div');
+    row.className = 'q-row';
+
+    const num = document.createElement('span');
+    num.className = 'q-num';
+    num.textContent = (idx + 1) + '.';
+    row.appendChild(num);
+
+    const body = document.createElement('span');
+    body.className = 'q-body';
+
+    // parts[0] = text before blank, parts[1] = " (infin) rest"
+    body.appendChild(document.createTextNode(parts[0]));
+
+    const answerSpan = document.createElement('span');
+    answerSpan.className = 'answer';
+    answerSpan.textContent = '___';
+    body.appendChild(answerSpan);
+
+    if (parts[1]) {
+      // parts[1] looks like " (vařit) večeři..." — keep as-is, style the infin part
+      const rest = parts[1]; // e.g. " (vařit) večeři pro celou rodinu."
+      const m = rest.match(/^(\s*\([^)]+\))(.*)$/s);
+      if (m) {
+        const infinSpan = document.createElement('span');
+        infinSpan.className = 'infin';
+        infinSpan.textContent = m[1];
+        body.appendChild(infinSpan);
+        body.appendChild(document.createTextNode(m[2]));
+      } else {
+        body.appendChild(document.createTextNode(rest));
+      }
+    }
+
+    const hint = document.createElement('span');
+    hint.className = 'q-hint';
+    hint.textContent = '— ' + item.hint;
+    body.appendChild(hint);
+
+    row.appendChild(body);
+
+    // buttons on new line inside body
+    const btnGroup = document.createElement('div');
+    btnGroup.className = 'btn-group';
+    btnGroup.style.marginTop = '4px';
+    btnGroup.style.display = 'flex';
+
+    const shuffledOpts = shuffle(item.options);
+    shuffledOpts.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'btn';
+      btn.textContent = opt;
+      btn.onclick = () => select(btn, opt, item, answerSpan, btnGroup);
+      btnGroup.appendChild(btn);
+    });
+
+    body.appendChild(document.createElement('br'));
+    body.appendChild(btnGroup);
+
+    container.appendChild(row);
+  });
+}
+
+function select(clickedBtn, chosen, item, answerSpan, btnGroup) {
+  btnGroup.querySelectorAll('.btn').forEach(b => b.classList.remove('correct','wrong','reveal'));
+
+  if (chosen === item.a) {
+    clickedBtn.classList.add('correct');
+    answerSpan.textContent = chosen;
+    answerSpan.classList.add('ok');
+    answerSpan.classList.remove('no');
+  } else {
+    clickedBtn.classList.add('wrong');
+    answerSpan.textContent = chosen;
+    answerSpan.classList.add('no');
+    answerSpan.classList.remove('ok');
+    btnGroup.querySelectorAll('.btn').forEach(b => {
+      if (b.textContent === item.a) b.classList.add('reveal');
+    });
+  }
+}
+
+build();
+</script>
+</body>
+</html>
